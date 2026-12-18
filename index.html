@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rixz Tools — Alight Motion & Cek Nomor</title>
+<style>
+  /* ============ RESET & BASE ============ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    min-height: 100%;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a1020;
+    color: #1a2238;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ BACKGROUND ============ */
+  .bg-image {
+    position: fixed; inset: 0; z-index: -2;
+    background-image: url("bg.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #dce6f5;
+    animation: bgBreath 16s ease-in-out infinite alternate;
+  }
+  @keyframes bgBreath {
+    0%   { filter: brightness(1) saturate(1); transform: scale(1); }
+    100% { filter: brightness(1.06) saturate(1.1); transform: scale(1.03); }
+  }
+
+  .bg-overlay {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(255,255,255,0.15), transparent 55%),
+      linear-gradient(180deg, rgba(10,16,32,0.05) 0%, rgba(10,16,32,0.12) 100%);
+    pointer-events: none;
+  }
+
+  /* ============ PAGE SYSTEM ============ */
+  .page {
+    min-height: 100vh;
+    padding: 30px 20px 60px;
+    display: none;
+    animation: fadeUp 0.6s cubic-bezier(0.2,0.8,0.2,1) both;
+  }
+  .page.active { display: block; }
+
+  .page.welcome-page {
+    position: fixed; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px;
+    z-index: 10;
+  }
+  .page.welcome-page.active { display: flex; }
+
+  /* ============ WELCOME ============ */
+  .logo-orbit {
+    position: relative; width: 128px; height: 128px;
+    display: grid; place-items: center; margin-bottom: 32px;
+  }
+  .orbit-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid rgba(76,201,240,0.55);
+    animation: spinSlow 14s linear infinite;
+    box-shadow: 0 0 22px rgba(76,201,240,0.35);
+  }
+  .orbit-ring::before {
+    content: ""; position: absolute;
+    top: -4px; left: 50%; width: 8px; height: 8px;
+    border-radius: 50%; background: #fff;
+    box-shadow: 0 0 14px #4cc9f0, 0 0 28px #4cc9f0;
+    transform: translateX(-50%);
+  }
+  .orbit-ring.r2 {
+    inset: 12px; border-color: rgba(179,136,255,0.45);
+    animation-duration: 9s; animation-direction: reverse;
+  }
+  .orbit-ring.r2::before { background: #b388ff; box-shadow: 0 0 14px #b388ff; }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+  .welcome-logo {
+    width: 78px; height: 78px; border-radius: 24px;
+    background: linear-gradient(135deg, #2f6bff, #4cc9f0 60%, #b388ff);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 34px; color: #fff;
+    box-shadow: 0 0 44px rgba(47,107,255,0.7), 0 10px 30px rgba(47,107,255,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.5);
+    animation: logoFloat 4s ease-in-out infinite;
+    position: relative; z-index: 1;
+  }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0) rotateX(0); }
+    50%      { transform: translateY(-8px) rotateX(8deg); }
+  }
+
+  .welcome-page h1 {
+    font-size: clamp(2rem, 8vw, 3.4rem);
+    font-weight: 800; line-height: 1.08;
+    background: linear-gradient(90deg, #fff, #c9e8ff 45%, #9b7bff 90%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(47,107,255,0.55));
+  }
+
+  .welcome-page p {
+    margin-top: 16px;
+    font-size: clamp(0.88rem, 3vw, 1rem);
+    color: #eef4ff;
+    text-shadow: 0 2px 10px rgba(10,16,32,0.55);
+    max-width: 360px; line-height: 1.6;
+  }
+
+  .btn-enter {
+    margin-top: 38px; padding: 16px 52px;
+    font-size: 1rem; font-weight: 800; letter-spacing: 0.8px;
+    color: #fff; border: none; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(135deg, #2f6bff, #4cc9f0 60%, #b388ff);
+    box-shadow: 0 14px 36px rgba(47,107,255,0.55), 0 0 30px rgba(76,201,240,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.5);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    position: relative; overflow: hidden;
+    font-family: inherit;
+  }
+  .btn-enter:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 22px 48px rgba(47,107,255,0.7), 0 0 40px rgba(76,201,240,0.6),
+                inset 0 1px 0 rgba(255,255,255,0.6);
+    filter: brightness(1.08);
+  }
+  .btn-enter:active { transform: translateY(1px) scale(0.98); }
+  .btn-enter::after {
+    content: ""; position: absolute; top: 0; left: -120%;
+    width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+    transform: skewX(-20deg); transition: left 0.6s ease;
+  }
+  .btn-enter:hover::after { left: 130%; }
+
+  /* ============ MENU ============ */
+  .menu-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    perspective: 1200px;
+  }
+
+  .menu-top { text-align: center; margin-bottom: 38px; }
+
+  .menu-brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 9px 18px; border-radius: 14px;
+    background: rgba(255,255,255,0.22);
+    border: 1px solid rgba(255,255,255,0.45);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 26px rgba(47,107,255,0.25), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .menu-brand .brand-icon {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #2f6bff, #4cc9f0);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 14px; color: #fff;
+    box-shadow: 0 0 16px rgba(47,107,255,0.65);
+  }
+  .menu-brand span { font-size: 1rem; font-weight: 700; letter-spacing: 0.4px; color: #1a2238; }
+  .menu-brand span b { color: #2f6bff; font-weight: 800; }
+
+  .menu-top h2 {
+    margin-top: 22px; font-size: clamp(1.5rem, 5vw, 2rem);
+    font-weight: 800; color: #1a2238;
+    text-shadow: 0 2px 14px rgba(255,255,255,0.6);
+  }
+  .menu-top p { margin-top: 8px; color: #4a5578; font-size: 0.86rem; font-weight: 500; }
+
+  /* ============ GRID 2 KOLOM: KIRI - KANAN ============ */
+  .cards-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    justify-items: stretch;
+  }
+
+  .tool-card {
+    position: relative; display: flex; flex-direction: column;
+    justify-content: space-between; text-decoration: none; color: inherit;
+    width: 100%; min-height: 172px;
+    border-radius: 22px; padding: 20px 18px;
+    background: rgba(255,255,255,0.28);
+    border: 1px solid rgba(255,255,255,0.55);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 20px 50px rgba(47,107,255,0.25), 0 8px 20px rgba(10,16,32,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.65);
+    transform-style: preserve-3d;
+    transition: transform 0.3s cubic-bezier(0.2,0.8,0.2,1),
+                box-shadow 0.3s ease, border-color 0.3s ease;
+    overflow: hidden;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+
+  .tool-card::before {
+    content: ""; position: absolute; inset: 0; border-radius: 22px;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.35) 48%, transparent 62%);
+    background-size: 250% 100%;
+    animation: shine 7s linear infinite; pointer-events: none;
+  }
+  @keyframes shine {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .tool-card.theme-am      { --c1: #2f6bff; --c2: #4cc9f0; --glow: rgba(47,107,255,0.55); }
+  .tool-card.theme-verify  { --c1: #7b4dff; --c2: #b388ff; --glow: rgba(179,136,255,0.55); }
+  .tool-card.theme-number  { --c1: #00b894; --c2: #4cc9f0; --glow: rgba(0,184,148,0.55); }
+
+  .tool-card:hover {
+    transform: translateY(-8px) rotateX(2deg) rotateY(-2deg) scale(1.03);
+    border-color: var(--c1);
+    box-shadow: 0 30px 70px rgba(47,107,255,0.35), 0 0 40px var(--glow),
+                inset 0 1px 0 rgba(255,255,255,0.75);
+  }
+
+  .card-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: grid; place-items: center; font-size: 22px;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow: 0 8px 22px var(--glow), inset 0 1px 0 rgba(255,255,255,0.5);
+    margin-bottom: 14px; transition: transform 0.3s ease;
+  }
+  .tool-card:hover .card-icon { transform: translateY(-3px) rotate(-4deg) scale(1.07); }
+
+  .tool-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 4px; color: #1a2238; }
+  .tool-card .sub { font-size: 0.74rem; color: #4a5578; font-weight: 500; }
+  .tool-card .cta {
+    margin-top: 14px; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; font-weight: 800; color: var(--c1);
+    transition: gap 0.25s ease, color 0.25s ease;
+  }
+  .tool-card:hover .cta { gap: 10px; color: #1a2238; }
+
+  .badge-tag {
+    position: absolute; top: 16px; right: 16px;
+    font-size: 0.58rem; font-weight: 800; padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(47,107,255,0.15);
+    border: 1px solid rgba(47,107,255,0.35);
+    color: #2f6bff; letter-spacing: 0.4px;
+  }
+  .tool-card.theme-verify .badge-tag {
+    background: rgba(123,77,255,0.15);
+    border-color: rgba(123,77,255,0.35);
+    color: #7b4dff;
+  }
+  .tool-card.theme-number .badge-tag {
+    background: rgba(0,184,148,0.15);
+    border-color: rgba(0,184,148,0.35);
+    color: #00b894;
+  }
+
+  /* ============ FORM PAGE ============ */
+  .form-wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100vh - 90px);
+  }
+
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    text-decoration: none; color: #2f6bff;
+    font-weight: 700; font-size: 0.82rem;
+    margin-bottom: 18px; padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.28);
+    border: 1px solid rgba(255,255,255,0.55);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    width: fit-content; cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    font-family: inherit;
+  }
+  .back-btn:hover {
+    transform: translateX(-3px);
+    box-shadow: 0 8px 20px rgba(47,107,255,0.3);
+  }
+
+  .form-card {
+    position: relative;
+    border-radius: 26px;
+    padding: 28px 24px;
+    background: rgba(255,255,255,0.3);
+    border: 1px solid rgba(255,255,255,0.6);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 24px 60px rgba(47,107,255,0.3), 0 8px 20px rgba(10,16,32,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.7);
+    overflow: hidden;
+  }
+
+  .form-card.verify {
+    box-shadow: 0 24px 60px rgba(123,77,255,0.28), 0 8px 20px rgba(10,16,32,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.7);
+  }
+  .form-card.number {
+    box-shadow: 0 24px 60px rgba(0,184,148,0.28), 0 8px 20px rgba(10,16,32,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.7);
+  }
+
+  .form-card::before {
+    content: ""; position: absolute; inset: 0; border-radius: 26px;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.35) 48%, transparent 62%);
+    background-size: 250% 100%;
+    animation: shine 7s linear infinite; pointer-events: none;
+  }
+
+  .form-head {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 6px;
+  }
+
+  .form-icon {
+    width: 46px; height: 46px; border-radius: 14px;
+    display: grid; place-items: center; font-size: 22px;
+    box-shadow: 0 8px 22px rgba(47,107,255,0.55), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .form-icon.am     { background: linear-gradient(135deg, #2f6bff, #4cc9f0); }
+  .form-icon.verify { background: linear-gradient(135deg, #7b4dff, #b388ff); }
+  .form-icon.number { background: linear-gradient(135deg, #00b894, #4cc9f0); }
+
+  .form-card h1 {
+    font-size: 1.2rem; font-weight: 800; color: #1a2238; letter-spacing: 0.2px;
+  }
+
+  .form-desc {
+    color: #4a5578; font-size: 0.84rem; line-height: 1.55;
+    margin: 10px 0 22px; font-weight: 500;
+  }
+
+  .note {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 12px 14px; border-radius: 14px;
+    background: rgba(255,193,7,0.22);
+    border: 1px solid rgba(255,193,7,0.55);
+    color: #7a5a00; font-size: 0.78rem; line-height: 1.5;
+    margin-bottom: 18px; font-weight: 600;
+  }
+  .note .ico { font-size: 1.05rem; line-height: 1; }
+
+  label {
+    display: block; font-size: 0.72rem; font-weight: 700;
+    margin-bottom: 8px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  label.blue   { color: #2f6bff; }
+  label.purple { color: #7b4dff; }
+  label.green  { color: #00b894; }
+
+  input, textarea {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 0.9rem;
+    color: #1a2238;
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 14px;
+    outline: none; font-family: inherit;
+    box-shadow: inset 0 2px 6px rgba(10,16,32,0.06);
+    transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    resize: vertical;
+  }
+  textarea {
+    min-height: 92px; line-height: 1.45;
+    font-size: 0.8rem; word-break: break-all;
+  }
+  input::placeholder, textarea::placeholder { color: #8a94b8; }
+  input:focus, textarea:focus {
+    background: rgba(255,255,255,0.85);
+    box-shadow: 0 0 0 3px rgba(47,107,255,0.18);
+    border-color: #2f6bff;
+  }
+  .form-card.verify input:focus,
+  .form-card.verify textarea:focus {
+    border-color: #7b4dff;
+    box-shadow: 0 0 0 3px rgba(123,77,255,0.18);
+  }
+  .form-card.number input:focus {
+    border-color: #00b894;
+    box-shadow: 0 0 0 3px rgba(0,184,148,0.18);
+  }
+
+  .field { margin-bottom: 16px; }
+
+  .btn {
+    margin-top: 6px; width: 100%;
+    padding: 15px 18px;
+    font-size: 0.95rem; font-weight: 800; letter-spacing: 0.5px;
+    color: #fff; border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(135deg, #2f6bff, #4cc9f0 60%, #b388ff);
+    box-shadow: 0 14px 32px rgba(47,107,255,0.5),
+                inset 0 1px 0 rgba(255,255,255,0.5),
+                inset 0 -2px 0 rgba(0,0,0,0.15);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    position: relative; overflow: hidden;
+    font-family: inherit;
+  }
+  .btn.verify {
+    background: linear-gradient(135deg, #7b4dff, #b388ff 60%, #4cc9f0);
+    box-shadow: 0 14px 32px rgba(123,77,255,0.5),
+                inset 0 1px 0 rgba(255,255,255,0.5),
+                inset 0 -2px 0 rgba(0,0,0,0.15);
+  }
+  .btn.number {
+    background: linear-gradient(135deg, #00b894, #4cc9f0 60%, #2f6bff);
+    box-shadow: 0 14px 32px rgba(0,184,148,0.5),
+                inset 0 1px 0 rgba(255,255,255,0.5),
+                inset 0 -2px 0 rgba(0,0,0,0.15);
+  }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.01);
+    filter: brightness(1.08);
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn::after {
+    content: ""; position: absolute; top: 0; left: -120%;
+    width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+    transform: skewX(-20deg); transition: left 0.6s ease;
+  }
+  .btn:hover::after { left: 130%; }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result {
+    margin-top: 18px; padding: 16px;
+    border-radius: 16px; font-size: 0.84rem; line-height: 1.55;
+    display: none; word-break: break-word;
+    animation: fadeUp 0.4s ease both;
+  }
+  .result.show { display: block; }
+  .result.ok {
+    background: rgba(47,230,168,0.16);
+    border: 1px solid rgba(47,230,168,0.5);
+    color: #0d5c44;
+    box-shadow: inset 0 0 20px rgba(47,230,168,0.15);
+  }
+  .result.err {
+    background: rgba(255,92,122,0.14);
+    border: 1px solid rgba(255,92,122,0.5);
+    color: #8c1a33;
+    box-shadow: inset 0 0 20px rgba(255,92,122,0.15);
+  }
+  .result .res-title {
+    font-weight: 800; margin-bottom: 6px; font-size: 0.9rem;
+  }
+  .result pre {
+    margin-top: 8px; padding: 12px;
+    background: rgba(10,16,32,0.85);
+    border-radius: 10px; font-size: 0.72rem;
+    overflow-x: auto; color: #cfe9ff;
+  }
+
+  .kv {
+    display: grid; grid-template-columns: 110px 1fr;
+    gap: 6px 10px; margin-top: 8px;
+  }
+  .kv .k { color: #4a5578; font-size: 0.74rem; font-weight: 600; }
+  .kv .v { color: #1a2238; font-size: 0.8rem; font-weight: 700; word-break: break-all; }
+
+  footer {
+    text-align: center; margin-top: 48px;
+    color: #4a5578; font-size: 0.72rem; font-weight: 500;
+  }
+
+  /* ============ POPUP ERROR ============ */
+  .popup-overlay {
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(5, 8, 18, 0.72);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .popup-overlay.show {
+    display: flex;
+    animation: popIn 0.35s ease both;
+  }
+
+  .popup-box {
+    position: relative;
+    width: 100%; max-width: 380px;
+    border-radius: 24px;
+    padding: 28px 24px 24px;
+    text-align: center;
+    background: rgba(255,255,255,0.28);
+    border: 1px solid rgba(255,255,255,0.6);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 30px 80px rgba(255,60,90,0.35),
+                inset 0 1px 0 rgba(255,255,255,0.7);
+    animation: popBox 0.4s cubic-bezier(0.2,0.8,0.2,1) both;
+    overflow: hidden;
+  }
+
+  .popup-box::before {
+    content: ""; position: absolute; inset: 0; border-radius: 24px;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.35) 48%, transparent 62%);
+    background-size: 250% 100%;
+    animation: shine 6s linear infinite; pointer-events: none;
+  }
+
+  .popup-icon {
+    width: 62px; height: 62px; border-radius: 18px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, #ff4d6d, #ff8a5b);
+    display: grid; place-items: center;
+    font-size: 30px;
+    box-shadow: 0 12px 30px rgba(255,77,109,0.55),
+                inset 0 1px 0 rgba(255,255,255,0.5);
+    animation: warnPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes warnPulse {
+    0%, 100% { box-shadow: 0 12px 30px rgba(255,77,109,0.55), inset 0 1px 0 rgba(255,255,255,0.5); }
+    50%      { box-shadow: 0 12px 44px rgba(255,77,109,0.9), inset 0 1px 0 rgba(255,255,255,0.6); }
+  }
+
+  .popup-title {
+    font-size: 1.15rem; font-weight: 800; color: #b3122c;
+    letter-spacing: 0.4px; margin-bottom: 4px;
+  }
+  .popup-sub {
+    font-size: 0.88rem; font-weight: 700; color: #1a2238;
+    margin-bottom: 16px;
+  }
+
+  .popup-contact {
+    display: flex; flex-direction: column; gap: 10px;
+    margin-bottom: 18px;
+  }
+  .popup-contact a {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 14px; border-radius: 12px;
+    text-decoration: none; font-size: 0.84rem; font-weight: 700;
+    background: rgba(255,255,255,0.45);
+    border: 1px solid rgba(255,255,255,0.7);
+    color: #1a2238;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .popup-contact a:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,0.75);
+    box-shadow: 0 10px 24px rgba(47,107,255,0.25);
+  }
+  .popup-contact .wa { color: #0a7d47; }
+  .popup-contact .tg { color: #2f6bff; }
+
+  .popup-close {
+    width: 100%; padding: 12px 18px;
+    border: none; border-radius: 12px; cursor: pointer;
+    font-size: 0.86rem; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #ff4d6d, #ff8a5b);
+    box-shadow: 0 10px 24px rgba(255,77,109,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+    transition: transform 0.2s ease, filter 0.2s ease;
+    font-family: inherit;
+  }
+  .popup-close:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .popup-close:active { transform: translateY(1px) scale(0.99); }
+
+  @keyframes popIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popBox {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(22px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 720px) {
+    .cards-row { gap: 14px; }
+    .tool-card { min-height: 155px; padding: 16px 14px; border-radius: 18px; }
+    .tool-card h3 { font-size: 0.88rem; }
+    .tool-card .sub { font-size: 0.68rem; }
+  }
+
+  @media (max-width: 480px) {
+    .form-card { padding: 22px 18px; border-radius: 22px; }
+    .kv { grid-template-columns: 1fr; }
+    .kv .k { margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND -->
+<div class="bg-image"></div>
+<div class="bg-overlay"></div>
+
+<!-- ============ PAGE 1: WELCOME ============ -->
+<section class="page welcome-page active" id="page-welcome">
+  <div class="logo-orbit">
+    <div class="orbit-ring"></div>
+    <div class="orbit-ring r2"></div>
+    <div class="welcome-logo">R</div>
+  </div>
+  <h1>Welcome to Rixz Tools</h1>
+  <p>Semua tools gratis dalam satu tempat. Mari gunakan dengan bijak ✦</p>
+  <button class="btn-enter" id="btnEnter">Masuk →</button>
+</section>
+
+<!-- ============ PAGE 2: MENU ============ -->
+<section class="page" id="page-menu">
+  <div class="menu-wrap">
+    <div class="menu-top">
+      <div class="menu-brand">
+        <div class="brand-icon">R</div>
+        <span>Rixz <b>Tools</b></span>
+      </div>
+      <h2>Pilih Tool Kamu</h2>
+      <p>Tiga tool siap pakai — pilih salah satu.</p>
+    </div>
+
+    <!-- GRID 2 KOLOM: KIRI - KANAN -->
+    <div class="cards-row">
+
+      <!-- BARIS 1 KIRI -->
+      <button class="tool-card theme-am" data-goto="page-free">
+        <span class="badge-tag">FREE</span>
+        <div>
+          <div class="card-icon">🎬</div>
+          <h3>Am Free</h3>
+          <span class="sub">Alight Motion Magic Link</span>
+        </div>
+        <span class="cta">Buka <span>→</span></span>
+      </button>
+
+      <!-- BARIS 1 KANAN -->
+      <button class="tool-card theme-verify" data-goto="page-verify">
+        <span class="badge-tag">VERIFY</span>
+        <div>
+          <div class="card-icon">🔐</div>
+          <h3>Verifikasi AM</h3>
+          <span class="sub">Cek Status Akun & Pro</span>
+        </div>
+        <span class="cta">Buka <span>→</span></span>
+      </button>
+
+      <!-- BARIS 2 KIRI (CEK NOMOR) -->
+      <button class="tool-card theme-number" data-goto="page-number">
+        <span class="badge-tag">CEK</span>
+        <div>
+          <div class="card-icon">📱</div>
+          <h3>Cek Nomor</h3>
+          <span class="sub">Operator · Prefix · Status</span>
+        </div>
+        <span class="cta">Buka <span>→</span></span>
+      </button>
+
+      <!-- NANTI TOOL BARU TARUH DI SINI (BARIS 2 KANAN) -->
+
+    </div>
+
+    <footer>© 2026 Rixz Tools · Motion · Glassy · 3D</footer>
+  </div>
+</section>
+
+<!-- ============ PAGE 3: AM FREE ============ -->
+<section class="page" id="page-free">
+  <div class="form-wrap">
+    <button class="back-btn" data-goto="page-menu">← Kembali</button>
+
+    <div class="form-card">
+      <div class="form-head">
+        <div class="form-icon am">🎬</div>
+        <h1>Am Free</h1>
+      </div>
+      <p class="form-desc">
+        Masukkan email kamu. Magic link autentikasi Alight Motion akan dikirim ke inbox / spam.
+      </p>
+
+      <div class="field">
+        <label class="blue" for="emailSend">Email Penerima</label>
+        <input type="email" id="emailSend" placeholder="nama@email.com" autocomplete="email" />
+      </div>
+
+      <button class="btn" id="btnSend">
+        <span class="btn-label">📨 Kirim Magic Link</span>
+      </button>
+
+      <div class="result" id="resSend"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 4: VERIFY ============ -->
+<section class="page" id="page-verify">
+  <div class="form-wrap">
+    <button class="back-btn" data-goto="page-menu">← Kembali</button>
+
+    <div class="form-card verify">
+      <div class="form-head">
+        <div class="form-icon verify">🔐</div>
+        <h1>Verifikasi AM</h1>
+      </div>
+      <p class="form-desc">
+        Tempel URL magic link yang kamu terima dari email, lalu verifikasi untuk mendapatkan data akun.
+      </p>
+
+      <div class="note">
+        <span class="ico">⏳</span>
+        <span><b>Catatan:</b> Harap gunakan cepat-cepat. Magic link memiliki masa berlaku terbatas dan bisa kedaluwarsa.</span>
+      </div>
+
+      <div class="field">
+        <label class="purple" for="emailVerify">Email Tujuan</label>
+        <input type="email" id="emailVerify" placeholder="nama@email.com" autocomplete="email" />
+      </div>
+
+      <div class="field">
+        <label class="purple" for="magicLink">Magic Link URL</label>
+        <textarea id="magicLink" placeholder="https://alight-creative.firebaseapp.com/__/auth/links?link=..."></textarea>
+      </div>
+
+      <button class="btn verify" id="btnVerify">
+        <span class="btn-label">✅ Verifikasi Sekarang</span>
+      </button>
+
+      <div class="result" id="resVerify"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 5: CEK NOMOR ============ -->
+<section class="page" id="page-number">
+  <div class="form-wrap">
+    <button class="back-btn" data-goto="page-menu">← Kembali</button>
+
+    <div class="form-card number">
+      <div class="form-head">
+        <div class="form-icon number">📱</div>
+        <h1>Cek Nomor</h1>
+      </div>
+      <p class="form-desc">
+        Masukkan nomor HP Indonesia (08xx atau 62xx) untuk cek operator, brand, prefix, format internasional, dan status kartu.
+      </p>
+
+      <div class="field">
+        <label class="green" for="phoneNumber">Nomor HP</label>
+        <input type="tel" id="phoneNumber" placeholder="087813796509" autocomplete="tel" inputmode="numeric" />
+      </div>
+
+      <button class="btn number" id="btnNumber">
+        <span class="btn-label">🔍 Cek Operator</span>
+      </button>
+
+      <div class="result" id="resNumber"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ POPUP ERROR ============ -->
+<div class="popup-overlay" id="popupError">
+  <div class="popup-box">
+    <div class="popup-icon">⚠️</div>
+    <div class="popup-title">ADA KESALAHAN</div>
+    <div class="popup-sub">CHAT ADMIN</div>
+
+    <div class="popup-contact">
+      <a href="https://wa.me/6287813796509" target="_blank" rel="noopener" class="wa">
+        💬 WhatsApp: 087813796509
+      </a>
+      <a href="https://t.me/cocovrix" target="_blank" rel="noopener" class="tg">
+        ✈️ Telegram: @cocovrix
+      </a>
+    </div>
+
+    <button class="popup-close" id="popupClose">Tutup</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const API_BASE = "https://apiii-xrina.my.id";
+
+  /* ============ NAVIGATION ============ */
+  const pages = document.querySelectorAll(".page");
+
+  function goTo(id) {
+    pages.forEach((p) => p.classList.remove("active"));
+    const target = document.getElementById(id);
+    if (target) {
+      target.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }
+
+  document.getElementById("btnEnter").addEventListener("click", () => goTo("page-menu"));
+
+  document.querySelectorAll("[data-goto]").forEach((el) => {
+    el.addEventListener("click", () => goTo(el.dataset.goto));
+  });
+
+  /* ============ POPUP (CUMA 1x SEBELUM START) ============ */
+  const popup = document.getElementById("popupError");
+  const popupClose = document.getElementById("popupClose");
+  let popupShownOnce = false;
+
+  window.addEventListener("load", () => {
+    if (popupShownOnce) return;
+    setTimeout(() => {
+      popup.classList.add("show");
+      popupShownOnce = true;
+    }, 600);
+  });
+
+  popupClose.addEventListener("click", () => popup.classList.remove("show"));
+  popup.addEventListener("click", (e) => {
+    if (e.target === popup) popup.classList.remove("show");
+  });
+
+  /* ============ HELPERS ============ */
+  function setLoading(btn, loading, text) {
+    const label = btn.querySelector(".btn-label");
+    if (loading) {
+      btn.disabled = true;
+      btn.dataset.original = label.innerHTML;
+      label.innerHTML = `<span class="spinner"></span>${text || "Memproses..."}`;
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.original) {
+        label.innerHTML = btn.dataset.original;
+        delete btn.dataset.original;
+      }
+    }
+  }
+
+  function showResult(el, type, html) {
+    el.className = "result show " + type;
+    el.innerHTML = html;
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function isValidEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  }
+
+  /* ============ AM FREE ============ */
+  const emailSend = document.getElementById("emailSend");
+  const btnSend   = document.getElementById("btnSend");
+  const resSend   = document.getElementById("resSend");
+
+  async function handleSend() {
+    const email = emailSend.value.trim();
+
+    if (!isValidEmail(email)) {
+      showResult(resSend, "err",
+        `<div class="res-title">⚠️ Email tidak valid</div>
+         <div>Masukkan alamat email yang benar, contoh: <b>nama@gmail.com</b></div>`);
+      return;
+    }
+
+    setLoading(btnSend, true, "Mengirim...");
+    resSend.className = "result";
+
+    try {
+      const url = `${API_BASE}/tools/am-send?email=${encodeURIComponent(email)}`;
+      const resp = await fetch(url);
+      const data = await resp.json().catch(() => ({}));
+
+      if (data && data.status === true) {
+        showResult(resSend, "ok",
+          `<div class="res-title">✅ Magic Link Terkirim</div>
+           <div>${esc(data.message || "Cek kotak masuk / spam email kamu.")}</div>
+           <div class="kv">
+             <div class="k">Email</div><div class="v">${esc((data.data && data.data.email) || email)}</div>
+             <div class="k">Limit</div><div class="v">${esc(data.limit || "-")}</div>
+           </div>`);
+        if (!emailVerify.value) emailVerify.value = email;
+      } else {
+        showResult(resSend, "err",
+          `<div class="res-title">❌ Gagal Mengirim</div>
+           <div>${esc(data.message || "Terjadi kesalahan. Coba lagi nanti.")}</div>
+           <pre>${esc(JSON.stringify(data, null, 2))}</pre>`);
+      }
+    } catch (err) {
+      showResult(resSend, "err",
+        `<div class="res-title">🌐 Kesalahan Jaringan</div>
+         <div>Tidak dapat terhubung ke server. Periksa koneksi internet kamu.</div>
+         <pre>${esc(err.message || String(err))}</pre>`);
+    } finally {
+      setLoading(btnSend, false);
+    }
+  }
+
+  btnSend.addEventListener("click", handleSend);
+  emailSend.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); handleSend(); }
+  });
+
+  /* ============ VERIFY ============ */
+  const emailVerify = document.getElementById("emailVerify");
+  const magicLink   = document.getElementById("magicLink");
+  const btnVerify   = document.getElementById("btnVerify");
+  const resVerify   = document.getElementById("resVerify");
+
+  async function handleVerify() {
+    const email = emailVerify.value.trim();
+    const link  = magicLink.value.trim();
+
+    if (!isValidEmail(email)) {
+      showResult(resVerify, "err",
+        `<div class="res-title">⚠️ Email tidak valid</div>
+         <div>Masukkan email yang sama dengan penerima magic link.</div>`);
+      return;
+    }
+
+    if (!link || !/^https?:\/\//i.test(link)) {
+      showResult(resVerify, "err",
+        `<div class="res-title">⚠️ Magic Link tidak valid</div>
+         <div>Tempel URL magic link yang diawali <b>https://</b></div>`);
+      return;
+    }
+
+    setLoading(btnVerify, true, "Memverifikasi...");
+    resVerify.className = "result";
+
+    try {
+      const url = `${API_BASE}/tools/am-verify?email=${encodeURIComponent(email)}&magicLink=${encodeURIComponent(link)}`;
+      const resp = await fetch(url);
+      const data = await resp.json().catch(() => ({}));
+
+      if (data && data.status === true) {
+        const d = data.data || {};
+        showResult(resVerify, "ok",
+          `<div class="res-title">🎉 Verifikasi Berhasil</div>
+           <div>${esc(data.message || "Akun Alight Motion berhasil diverifikasi.")}</div>
+           <div class="kv">
+             <div class="k">Email</div><div class="v">${esc(d.email || email)}</div>
+             <div class="k">UID</div><div class="v">${esc(d.uid || "-")}</div>
+             <div class="k">Plan</div><div class="v">${esc(d.plan || "-")}</div>
+             <div class="k">Valid Until</div><div class="v">${esc(d.valid_until || "-")}</div>
+             <div class="k">Limit</div><div class="v">${esc(data.limit || "-")}</div>
+           </div>`);
+      } else {
+        showResult(resVerify, "err",
+          `<div class="res-title">❌ Verifikasi Gagal</div>
+           <div>${esc(data.message || "Magic link mungkin sudah kedaluwarsa atau tidak valid.")}</div>
+           <pre>${esc(JSON.stringify(data, null, 2))}</pre>`);
+      }
+    } catch (err) {
+      showResult(resVerify, "err",
+        `<div class="res-title">🌐 Kesalahan Jaringan</div>
+         <div>Tidak dapat terhubung ke server. Periksa koneksi internet kamu.</div>
+         <pre>${esc(err.message || String(err))}</pre>`);
+    } finally {
+      setLoading(btnVerify, false);
+    }
+  }
+
+  btnVerify.addEventListener("click", handleVerify);
+
+  /* ============ CEK NOMOR ============ */
+  const phoneNumber = document.getElementById("phoneNumber");
+  const btnNumber   = document.getElementById("btnNumber");
+  const resNumber   = document.getElementById("resNumber");
+
+  function cleanPhone(v) {
+    return v.replace(/[\s\-\.\(\)]/g, "");
+  }
+
+  function isValidPhone(v) {
+    return /^(\+?62|0)8[1-9][0-9]{6,11}$/.test(v);
+  }
+
+  async function handleNumber() {
+    const raw = phoneNumber.value.trim();
+    const number = cleanPhone(raw);
+
+    if (!number) {
+      showResult(resNumber, "err",
+        `<div class="res-title">⚠️ Nomor kosong</div>
+         <div>Masukkan nomor HP Indonesia, contoh: <b>087813796509</b></div>`);
+      return;
+    }
+
+    if (!isValidPhone(number)) {
+      showResult(resNumber, "err",
+        `<div class="res-title">⚠️ Nomor tidak valid</div>
+         <div>Gunakan format <b>08xx</b> atau <b>62xx</b>. Contoh: <b>087813796509</b></div>`);
+      return;
+    }
+
+    setLoading(btnNumber, true, "Mengecek...");
+    resNumber.className = "result";
+
+    try {
+      const url = `${API_BASE}/tools/ceknomor-operator?number=${encodeURIComponent(number)}`;
+      const resp = await fetch(url);
+      const data = await resp.json().catch(() => ({}));
+
+      if (data && data.status === true) {
+        const d = data.data || {};
+        showResult(resNumber, "ok",
+          `<div class="res-title">📱 Hasil Cek Nomor</div>
+           <div class="kv">
+             <div class="k">Nomor</div><div class="v">${esc(d.phone || number)}</div>
+             <div class="k">Internasional</div><div class="v">${esc(d.international_format || "-")}</div>
+             <div class="k">Operator</div><div class="v">${esc(d.operator || "-")}</div>
+             <div class="k">Brand</div><div class="v">${esc(d.brand || "-")}</div>
+             <div class="k">Prefix</div><div class="v">${esc(d.prefix || "-")}</div>
+             <div class="k">Negara</div><div class="v">${esc(d.country || "-")}</div>
+             <div class="k">Jaringan</div><div class="v">${esc(d.network || "-")}</div>
+             <div class="k">Valid Seluler</div><div class="v">${d.is_valid_cellular ? "✅ Ya" : "❌ Tidak"}</div>
+             <div class="k">Masa Aktif</div><div class="v">${esc(d.active_period || "-")}</div>
+             <div class="k">Tahun Daftar</div><div class="v">${esc(d.registration_year || "-")}</div>
+             <div class="k">Kedaluwarsa</div><div class="v">${esc(d.expired_date || "-")}</div>
+             <div class="k">Estimasi Kuota</div><div class="v">${esc(d.quota_estimation || "-")}</div>
+             <div class="k">Status Kartu</div><div class="v">${esc(d.status_card || "-")}</div>
+             <div class="k">Keterangan</div><div class="v">${esc(d.status_desc || "-")}</div>
+           </div>`);
+      } else {
+        showResult(resNumber, "err",
+          `<div class="res-title">❌ Gagal Cek Nomor</div>
+           <div>${esc(data.message || "Nomor tidak ditemukan atau terjadi kesalahan.")}</div>
+           <pre>${esc(JSON.stringify(data, null, 2))}</pre>`);
+      }
+    } catch (err) {
+      showResult(resNumber, "err",
+        `<div class="res-title">🌐 Kesalahan Jaringan</div>
+         <div>Tidak dapat terhubung ke server. Periksa koneksi internet kamu.</div>
+         <pre>${esc(err.message || String(err))}</pre>`);
+    } finally {
+      setLoading(btnNumber, false);
+    }
+  }
+
+  btnNumber.addEventListener("click", handleNumber);
+  phoneNumber.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); handleNumber(); }
+  });
+
+  /* ============ 3D PARALLAX ON MENU CARDS ============ */
+  const cards = document.querySelectorAll(".tool-card");
+  let rafId = null;
+
+  document.addEventListener("mousemove", (e) => {
+    if (!document.getElementById("page-menu").classList.contains("active")) return;
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      const cx = (e.clientX / window.innerWidth  - 0.5) * 2;
+      const cy = (e.clientY / window.innerHeight - 0.5) * 2;
+      cards.forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const dir = centerX < window.innerWidth / 2 ? -1 : 1;
+        card.style.transform =
+          `translateY(-4px) rotateX(${(-cy * 1.6).toFixed(2)}deg) rotateY(${(cx * 1.6 * dir).toFixed(2)}deg) scale(1.02)`;
+      });
+      rafId = null;
+    });
+  });
+
+  document.addEventListener("mouseleave", () => {
+    cards.forEach((c) => { c.style.transform = ""; });
+  });
+})();
+</script>
+</body>
+</html>
