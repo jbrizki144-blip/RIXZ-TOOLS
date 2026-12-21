@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPS Provider Settings</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html" class="active">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>☁️ VPS Provider Settings</h1>
+  <div class="grid g-2" style="margin-top:16px">
+    <div class="glass card">
+      <h3>🌊 DigitalOcean</h3>
+      <label>API Token</label><input id="doToken" type="password" placeholder="dop_v1_...">
+      <label>Region</label><select id="doReg"><option>sgp1</option><option>nyc1</option><option>fra1</option><option>lon1</option></select>
+      <label>Image OS</label><select id="doImg"><option>ubuntu-22-04-x64</option><option>debian-12-x64</option><option>rocky-9-x64</option></select>
+      <label>Droplet Size</label><select id="doSize"><option>s-1vcpu-1gb</option><option>s-1vcpu-2gb</option><option>s-2vcpu-4gb</option></select>
+      <label>Harga Jual (Rp)</label><input id="doPrice" type="number" placeholder="50000">
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn btn-primary" onclick="saveDO()">Simpan</button>
+        <button class="btn" onclick="testDO()">Test</button>
+      </div>
+      <p style="margin-top:10px;font-size:12px;color:var(--txt-dim)">Token disimpan terenkripsi di server.</p>
+    </div>
+    <div class="glass card">
+      <h3>🔷 Linode</h3>
+      <label>API Token</label><input id="liToken" type="password" placeholder="linode token">
+      <label>Region</label><select id="liReg"><option>sg-sin-1</option><option>us-east</option><option>eu-west</option></select>
+      <label>Image OS</label><select id="liImg"><option>linode/ubuntu22.04</option><option>linode/debian12</option></select>
+      <label>Type VPS</label><select id="liType"><option>g6-nanode-1</option><option>g6-standard-1</option><option>g6-standard-2</option></select>
+      <label>Harga Jual (Rp)</label><input id="liPrice" type="number" placeholder="55000">
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn btn-primary" onclick="saveLI()">Simpan</button>
+        <button class="btn" onclick="testLI()">Test</button>
+      </div>
+      <p style="margin-top:10px;font-size:12px;color:var(--txt-dim)">Token disimpan terenkripsi di server.</p>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { edge, supa } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+async function loadCfg() {
+  const r = await supa("/rest/v1/vps_providers?select=provider,region,image,size,price");
+  r.forEach(x => {
+    if (x.provider === "digitalocean") { doReg.value = x.region || "sgp1"; doImg.value = x.image || "ubuntu-22-04-x64"; doSize.value = x.size || "s-1vcpu-1gb"; doPrice.value = x.price || ""; }
+    if (x.provider === "linode") { liReg.value = x.region || "sg-sin-1"; liImg.value = x.image || "linode/ubuntu22.04"; liType.value = x.size || "g6-nanode-1"; liPrice.value = x.price || ""; }
+  });
+}
+window.saveDO = async () => {
+  await edge("vps-manager", { body: { action: "save_provider", provider: "digitalocean", config: { region: doReg.value, image: doImg.value, size: doSize.value, price: +doPrice.value }, secret: { api_token: doToken.value || undefined } } });
+  toast("DigitalOcean tersimpan", "ok"); doToken.value = "";
+};
+window.saveLI = async () => {
+  await edge("vps-manager", { body: { action: "save_provider", provider: "linode", config: { region: liReg.value, image: liImg.value, size: liType.value, price: +liPrice.value }, secret: { api_token: liToken.value || undefined } } });
+  toast("Linode tersimpan", "ok"); liToken.value = "";
+};
+window.testDO = async () => { try { await edge("vps-manager", { body: { action: "test", provider: "digitalocean" } }); toast("DO OK", "ok"); } catch (e) { toast(e.message, "err"); } };
+window.testLI = async () => { try { await edge("vps-manager", { body: { action: "test", provider: "linode" } }); toast("Linode OK", "ok"); } catch (e) { toast(e.message, "err"); } };
+loadCfg(); hideLoader();
+</script></body></html>

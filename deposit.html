@@ -1,0 +1,121 @@
+<!doctype html><html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deposit — Rixz Shop</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar">
+  <div class="brand">RIXZ SHOP</div>
+  <a href="dashboard.html">🏠 Dashboard</a>
+  <a href="marketplace.html">🛒 Marketplace</a>
+  <a href="deposit.html" class="active">💰 Deposit</a>
+  <a href="transactions.html">📊 Transaksi</a>
+  <a href="downloads.html">⬇️ Downloads</a>
+  <a href="admin-index.html" id="adminLink" style="display:none">⚙️ Admin Panel</a>
+  <a href="#" onclick="doLogout()" style="margin-top:auto">🚪 Logout</a>
+</div>
+<div class="main">
+  <h1 style="font-size:26px;font-weight:700">💰 Deposit Saldo</h1>
+  <p style="color:var(--txt-dim);margin-bottom:22px">Top up saldo via Dipay (QRIS, e-wallet, bank)</p>
+  <div class="grid g-2">
+    <div class="glass card">
+      <h3>📝 Buat Tagihan Baru</h3>
+      <label>Nominal (Rp)</label>
+      <input id="amount" type="number" min="1000" step="1000" placeholder="10000" oninput="checkAmount()">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-sm" onclick="setAmount(10000)">10rb</button>
+        <button class="btn btn-sm" onclick="setAmount(25000)">25rb</button>
+        <button class="btn btn-sm" onclick="setAmount(50000)">50rb</button>
+        <button class="btn btn-sm" onclick="setAmount(100000)">100rb</button>
+        <button class="btn btn-sm" onclick="setAmount(250000)">250rb</button>
+        <button class="btn btn-sm" onclick="setAmount(500000)">500rb</button>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:18px" onclick="createInvoice()">💳 Buat Invoice Pembayaran</button>
+      <p style="color:var(--txt-dim);font-size:12px;margin-top:12px;line-height:1.5">ℹ️ Anda akan diarahkan ke halaman pembayaran Dipay. Saldo akan bertambah otomatis setelah pembayaran dikonfirmasi (via webhook).</p>
+    </div>
+    <div class="glass card">
+      <h3>💼 Saldo Anda</h3>
+      <div class="stat-value" id="saldo" style="font-size:36px;margin:18px 0">Rp 0</div>
+      <hr style="border-color:var(--glass-brd);margin:18px 0">
+      <h4 style="font-size:14px;color:var(--txt-dim);margin-bottom:10px">RIWAYAT DEPOSIT TERAKHIR</h4>
+      <div id="history" style="max-height:280px;overflow-y:auto"></div>
+    </div>
+  </div>
+  <div id="invModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999;align-items:center;justify-content:center;padding:20px">
+    <div class="glass card fade" style="max-width:460px;width:100%;text-align:center">
+      <h3>✅ Invoice Dibuat</h3>
+      <p style="color:var(--txt-dim);font-size:13px;margin-top:6px">Selesaikan pembayaran Anda</p>
+      <div style="margin:22px 0">
+        <div class="stat-label">Invoice ID</div>
+        <div id="invId" style="font-family:monospace;color:var(--neon-cyan);margin-top:6px">-</div>
+        <div class="stat-label" style="margin-top:16px">Total Bayar</div>
+        <div id="invAmt" class="stat-value" style="font-size:28px;margin-top:6px">Rp 0</div>
+      </div>
+      <a id="payLink" target="_blank" class="btn btn-primary" style="display:block;width:100%;text-decoration:none;text-align:center">🔗 Buka Halaman Pembayaran</a>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="checkStatus()">🔄 Cek Status Bayar</button>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="closeInv()">Tutup</button>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { requireAuth, me, signOut } from "./auth.js";
+import { supa, edge } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+if (!requireAuth()) throw 0;
+const m = await me();
+if (!m) { location.href = "login.html"; throw 0; }
+if (m.roles.some(r => ["owner","admin","moderator"].includes(r))) document.getElementById("adminLink").style.display = "block";
+const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+let currentInvoice = null;
+async function loadSaldo() {
+  const r = await supa(`/rest/v1/profiles?id=eq.${m.user.id}&select=saldo`);
+  document.getElementById("saldo").textContent = rupiah(r?.[0]?.saldo || 0);
+}
+async function loadHistory() {
+  const r = await supa(`/rest/v1/payments?user_id=eq.${m.user.id}&order=created_at.desc&limit=10`);
+  const hist = document.getElementById("history");
+  if (!r?.length) { hist.innerHTML = '<p style="color:var(--txt-dim);font-size:13px">Belum ada deposit.</p>'; return; }
+  hist.innerHTML = r.map(p => `
+    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--glass-brd)">
+      <div>
+        <div style="font-size:13px;font-weight:600">${rupiah(p.amount)}</div>
+        <div style="font-size:11px;color:var(--txt-dim);font-family:monospace">${(p.invoice_id || "").slice(0, 16)}</div>
+      </div>
+      <span class="badge ${p.status === "paid" ? "badge-ok" : p.status === "pending" ? "badge-warn" : "badge-err"}">${p.status}</span>
+    </div>`).join("");
+}
+window.setAmount = (v) => { document.getElementById("amount").value = v; checkAmount(); };
+window.checkAmount = () => { const v = Number(document.getElementById("amount").value || 0); if (v > 0 && v < 1000) toast("Minimal Rp 1.000", "warn"); };
+window.createInvoice = async () => {
+  const amount = Number(document.getElementById("amount").value || 0);
+  if (amount < 1000) return toast("Minimal deposit Rp 1.000", "err");
+  try {
+    const res = await edge("dipay-create", { body: { action: "create_invoice", amount, order_id: `DEP-${Date.now()}` } });
+    const inv = res.invoice || res;
+    currentInvoice = inv;
+    document.getElementById("invId").textContent = inv.invoice_id || inv.id || "-";
+    document.getElementById("invAmt").textContent = rupiah(amount);
+    document.getElementById("payLink").href = inv.payment_url || inv.url || inv.checkout_url || "#";
+    document.getElementById("invModal").style.display = "flex";
+    toast("Invoice dibuat!", "ok");
+    loadHistory();
+  } catch (e) { toast(e.message, "err"); }
+};
+window.checkStatus = async () => {
+  if (!currentInvoice) return;
+  try {
+    const res = await edge("dipay-status", { body: { invoice_id: currentInvoice.invoice_id || currentInvoice.id } });
+    const p = res.payment;
+    if (p?.status === "paid") { toast("Pembayaran sukses! Saldo bertambah 🎉", "ok"); closeInv(); loadSaldo(); loadHistory(); }
+    else toast("Status: " + (p?.status || "pending"), "info");
+  } catch (e) { toast(e.message, "err"); }
+};
+window.closeInv = () => { document.getElementById("invModal").style.display = "none"; currentInvoice = null; };
+setInterval(() => { if (currentInvoice) checkStatus(); }, 8000);
+await loadSaldo(); await loadHistory();
+hideLoader();
+window.doLogout = signOut;
+</script>
+</body></html>

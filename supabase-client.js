@@ -1,0 +1,37 @@
+// TODO_OWNER: ganti dengan URL & ANON KEY Anda
+export const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+export const SUPABASE_ANON = "YOUR_SUPABASE_ANON_KEY";
+
+export async function supa(path, { method = "GET", body = null, token = null, headers = {} } = {}) {
+  const auth = token || localStorage.getItem("sb_token");
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
+    method,
+    headers: {
+      "apikey": SUPABASE_ANON,
+      "Content-Type": "application/json",
+      ...(auth ? { "Authorization": `Bearer ${auth}` } : {}),
+      ...headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new Error(data?.message || data?.error_description || `HTTP ${res.status}`);
+  return data;
+}
+
+export async function edge(name, { body = null, token = null } = {}) {
+  const auth = token || localStorage.getItem("sb_token");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: "POST",
+    headers: {
+      "apikey": SUPABASE_ANON,
+      "Content-Type": "application/json",
+      ...(auth ? { "Authorization": `Bearer ${auth}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : "{}",
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+  return data;
+}

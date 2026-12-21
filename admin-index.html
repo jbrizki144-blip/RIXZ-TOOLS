@@ -1,0 +1,80 @@
+<!doctype html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Rixz Shop</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar">
+  <div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html" class="active">📊 Dashboard</a>
+  <a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a>
+  <a href="admin-vps-settings.html">☁️ VPS Provider</a>
+  <a href="admin-payment-settings.html">💳 Payment</a>
+  <a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Admin Roles</a>
+  <a href="admin-settings.html">⚙️ Website Settings</a>
+  <a href="admin-logs.html">📜 Logs</a>
+  <a href="./dashboard.html" style="margin-top:auto">↩️ User Panel</a>
+</div>
+<div class="main">
+  <h1 style="font-size:24px;font-weight:700">Admin Dashboard</h1>
+  <div class="grid g-4" style="margin-top:22px">
+    <div class="glass glass-hover card"><div class="stat-label">Total Penjualan</div><div class="stat-value" id="s1">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Total Pendapatan</div><div class="stat-value" id="s2">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Total User</div><div class="stat-value" id="s3">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Total Produk</div><div class="stat-value" id="s4">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">VPS Aktif</div><div class="stat-value" id="s5">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Pterodactyl Server</div><div class="stat-value" id="s6">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Pending Payment</div><div class="stat-value" id="s7">-</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Notifikasi</div><div class="stat-value" id="s8">-</div></div>
+  </div>
+  <div class="glass card" style="margin-top:22px">
+    <h3>📈 Grafik Penjualan (7 hari)</h3>
+    <canvas id="chart" height="160" style="margin-top:16px;width:100%"></canvas>
+  </div>
+  <div class="glass card" style="margin-top:22px">
+    <h3>🧾 Transaksi Terbaru</h3>
+    <table style="margin-top:12px"><thead><tr><th>ID</th><th>User</th><th>Produk</th><th>Total</th><th>Status</th><th>Waktu</th></tr></thead>
+    <tbody id="recentOrders"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa } from "./supabase-client.js";
+import { hideLoader } from "./ui.js";
+const m = await requireAdmin();
+if (!m) throw 0;
+const [orders, users, prods, vps, pt, pays, notif] = await Promise.all([
+  supa("/rest/v1/orders?select=id,total,status,created_at,user_id,product_id"),
+  supa("/rest/v1/profiles?select=id"),
+  supa("/rest/v1/products?select=id"),
+  supa("/rest/v1/vps_instances?status=eq.active&select=id"),
+  supa("/rest/v1/pterodactyl_servers?select=id"),
+  supa("/rest/v1/payments?status=eq.pending&select=id"),
+  supa("/rest/v1/notifications?read=eq.false&select=id"),
+]);
+s1.textContent = orders.length;
+s2.textContent = "Rp " + orders.filter(o => o.status === "paid").reduce((a, b) => a + Number(b.total), 0).toLocaleString("id-ID");
+s3.textContent = users.length;
+s4.textContent = prods.length;
+s5.textContent = vps.length;
+s6.textContent = pt.length;
+s7.textContent = pays.length;
+s8.textContent = notif.length;
+const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d.toISOString().slice(0, 10); });
+const sums = days.map(d => orders.filter(o => o.status === "paid" && o.created_at.startsWith(d)).reduce((a, b) => a + Number(b.total), 0));
+const ctx = chart.getContext("2d");
+const W = chart.width = chart.clientWidth, H = chart.height = 160;
+const max = Math.max(...sums, 1);
+ctx.strokeStyle = "#00d4ff"; ctx.lineWidth = 2; ctx.beginPath();
+sums.forEach((v, i) => { const x = (W / 6) * i, y = H - (v / max) * 130 - 15; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+ctx.stroke();
+ctx.fillStyle = "rgba(0,212,255,.12)"; ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+recentOrders.innerHTML = orders.slice(-8).reverse().map(o => `
+  <tr><td>#${o.id.slice(0, 6)}</td><td>${o.user_id.slice(0, 8)}</td><td>${o.product_id?.slice(0, 8) || "-"}</td>
+  <td>Rp ${Number(o.total).toLocaleString("id-ID")}</td>
+  <td><span class="badge ${o.status === "paid" ? "badge-ok" : o.status === "pending" ? "badge-warn" : "badge-err"}">${o.status}</span></td>
+  <td>${new Date(o.created_at).toLocaleString("id-ID")}</td></tr>`).join("");
+hideLoader();
+</script>
+</body></html>

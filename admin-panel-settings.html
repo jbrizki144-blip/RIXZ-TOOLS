@@ -1,0 +1,96 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pterodactyl Settings</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html" class="active">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>🎮 Pterodactyl Settings</h1>
+  <button class="btn btn-primary" onclick="openForm()" style="margin:16px 0">+ Tambah Panel</button>
+  <div class="glass card" id="form" style="display:none">
+    <h3 id="ftitle">Tambah Panel</h3>
+    <input type="hidden" id="fid">
+    <div class="grid g-2" style="margin-top:12px">
+      <div><label>Nama Panel</label><input id="fname"></div>
+      <div><label>Panel URL</label><input id="furl" placeholder="https://panel.domain.com"></div>
+      <div><label>PTLA API Key (Application)</label><input id="fptla" type="password" placeholder="ptla_..."></div>
+      <div><label>PTLC API Key (Client)</label><input id="fptlc" type="password" placeholder="ptlc_..."></div>
+      <div><label>Location ID</label><input id="floc" type="number"></div>
+      <div><label>Nest ID</label><input id="fnest" type="number"></div>
+      <div><label>Egg ID</label><input id="fegg" type="number"></div>
+      <div><label>Node ID</label><input id="fnode" type="number"></div>
+      <div><label>Allocation ID</label><input id="falloc" type="number"></div>
+      <div><label>Default RAM (MB)</label><input id="fram" type="number" value="1024"></div>
+      <div><label>Default CPU (%)</label><input id="fcpu" type="number" value="50"></div>
+      <div><label>Default Disk (MB)</label><input id="fdisk" type="number" value="2048"></div>
+      <div><label>Status</label><select id="fstatus"><option value="active">active</option><option value="inactive">inactive</option></select></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="save()">Simpan</button>
+      <button class="btn" onclick="form.style.display='none'">Batal</button>
+    </div>
+    <p style="margin-top:10px;color:var(--txt-dim);font-size:12px">⚠️ API Key disimpan terenkripsi di backend. Tidak dikirim ke frontend setelah disimpan.</p>
+  </div>
+  <div class="glass card" style="margin-top:16px">
+    <table><thead><tr><th>Nama</th><th>URL</th><th>Node</th><th>RAM/CPU/Disk</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody id="tbody"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa, edge } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+async function load() {
+  const r = await supa("/rest/v1/pterodactyl_panels?select=id,name,panel_url,node_id,location_id,nest_id,egg_id,allocation_id,default_ram,default_cpu,default_disk,status");
+  tbody.innerHTML = r.map(p => `<tr>
+    <td>${p.name}</td><td>${p.panel_url}</td><td>${p.node_id}</td>
+    <td>${p.default_ram}MB / ${p.default_cpu}% / ${p.default_disk}MB</td>
+    <td><span class="badge ${p.status === "active" ? "badge-ok" : "badge-err"}">${p.status}</span></td>
+    <td>
+      <button class="btn btn-sm" onclick="testConn('${p.id}')">Test</button>
+      <button class="btn btn-sm" onclick="edit('${p.id}')">Edit</button>
+      <button class="btn btn-sm" onclick="toggle('${p.id}','${p.status}')">${p.status === "active" ? "Nonaktif" : "Aktif"}</button>
+      <button class="btn btn-sm btn-danger" onclick="del('${p.id}')">Hapus</button>
+    </td></tr>`).join("");
+  window.__panels = r;
+}
+window.openForm = () => { form.style.display = "block"; ftitle.textContent = "Tambah Panel"; fid.value = ""; };
+window.edit = (id) => {
+  const p = __panels.find(x => x.id === id); if (!p) return;
+  form.style.display = "block"; ftitle.textContent = "Edit Panel"; fid.value = p.id;
+  fname.value = p.name; furl.value = p.panel_url; floc.value = p.location_id; fnest.value = p.nest_id;
+  fegg.value = p.egg_id; fnode.value = p.node_id; falloc.value = p.allocation_id;
+  fram.value = p.default_ram; fcpu.value = p.default_cpu; fdisk.value = p.default_disk; fstatus.value = p.status;
+  fptla.value = ""; fptlc.value = "";
+};
+window.save = async () => {
+  const payload = {
+    name: fname.value, panel_url: furl.value, location_id: +floc.value, nest_id: +fnest.value,
+    egg_id: +fegg.value, node_id: +fnode.value, allocation_id: +falloc.value,
+    default_ram: +fram.value, default_cpu: +fcpu.value, default_disk: +fdisk.value, status: fstatus.value,
+  };
+  const secret = { ptla_key: fptla.value || undefined, ptlc_key: fptlc.value || undefined };
+  try {
+    await edge("pterodactyl-manager", { body: { action: "save_panel", panel_id: fid.value || null, panel: payload, secret } });
+    toast("Tersimpan (API key dienkripsi)", "ok"); form.style.display = "none"; load();
+  } catch (e) { toast(e.message, "err"); }
+};
+window.testConn = async (id) => {
+  try { const r = await edge("pterodactyl-manager", { body: { action: "test", panel_id: id } }); toast("Koneksi OK: " + (r.node?.name || "OK"), "ok"); }
+  catch (e) { toast(e.message, "err"); }
+};
+window.toggle = async (id, cur) => {
+  await edge("pterodactyl-manager", { body: { action: "set_status", panel_id: id, status: cur === "active" ? "inactive" : "active" } });
+  load();
+};
+window.del = async (id) => {
+  if (!confirm("Hapus panel?")) return;
+  await edge("pterodactyl-manager", { body: { action: "delete", panel_id: id } });
+  toast("Dihapus", "ok"); load();
+};
+load(); hideLoader();
+</script></body></html>

@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Roles</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html" class="active">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>🔐 Admin & Role Management</h1>
+  <div class="glass card" style="margin-top:16px">
+    <label>Email user untuk dijadikan admin</label>
+    <input id="em" placeholder="user@email.com">
+    <label>Role</label>
+    <select id="ro"><option>owner</option><option>admin</option><option>moderator</option><option>reseller</option></select>
+    <button class="btn btn-primary" style="margin-top:12px" onclick="promote()">Set Role</button>
+  </div>
+  <div class="glass card" style="margin-top:16px">
+    <table><thead><tr><th>Email</th><th>Role</th><th>Aksi</th></tr></thead><tbody id="tbody"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa, edge } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner"]);
+async function load() {
+  const r = await supa("/rest/v1/admin_roles?select=id,profile_id,role,profiles:profile_id(email)");
+  tbody.innerHTML = r.map(x => `<tr><td>${x.profiles?.email || x.profile_id}</td><td><span class="badge badge-ok">${x.role}</span></td>
+    <td><button class="btn btn-sm btn-danger" onclick="revoke('${x.id}')">Cabut</button></td></tr>`).join("");
+}
+window.promote = async () => {
+  await edge("admin-manager", { body: { action: "set_role", email: em.value, role: ro.value } });
+  toast("Role terset", "ok"); em.value = ""; load();
+};
+window.revoke = async (id) => { if (!confirm("Cabut role?")) return; await edge("admin-manager", { body: { action: "revoke_role", id } }); toast("Dicabut", "ok"); load(); };
+load(); hideLoader();
+</script></body></html>

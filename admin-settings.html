@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website Settings</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html" class="active">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>⚙️ Website Settings</h1>
+  <div class="glass card" style="margin-top:16px">
+    <div class="grid g-2">
+      <div><label>Nama Website</label><input id="site_name"></div>
+      <div><label>Logo URL</label><input id="logo_url"></div>
+      <div><label>Favicon URL</label><input id="favicon_url"></div>
+      <div><label>Banner URL</label><input id="banner_url"></div>
+      <div><label>Warna Tema</label><input id="theme_color" type="color" value="#00d4ff"></div>
+      <div><label>Nomor WhatsApp</label><input id="whatsapp"></div>
+      <div><label>Telegram</label><input id="telegram"></div>
+      <div><label>Link Sosmed</label><input id="social"></div>
+      <div><label>Kontak Support</label><input id="support_contact"></div>
+      <div><label>Maintenance Mode</label><select id="maintenance"><option value="false">Off</option><option value="true">On</option></select></div>
+      <div style="grid-column:1/-1"><label>Informasi Toko</label><textarea id="store_info" rows="2"></textarea></div>
+      <div style="grid-column:1/-1"><label>Pengumuman</label><textarea id="announcement" rows="2"></textarea></div>
+      <div style="grid-column:1/-1"><label>SEO Description</label><textarea id="seo" rows="2"></textarea></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:16px" onclick="save()">Simpan</button>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+const keys = ["site_name","logo_url","favicon_url","banner_url","theme_color","whatsapp","telegram","social","support_contact","maintenance","store_info","announcement","seo"];
+const r = await supa("/rest/v1/site_settings?select=*&limit=1");
+const cfg = r?.[0] || {};
+keys.forEach(k => { const el = document.getElementById(k); if (el && cfg[k] !== undefined) el.value = cfg[k]; });
+window.save = async () => {
+  const body = {}; keys.forEach(k => body[k] = document.getElementById(k).value);
+  await supa("/rest/v1/site_settings?select=*", { method: "POST", headers: { "Prefer": "resolution=merge-duplicates,return=representation" }, body });
+  toast("Tersimpan", "ok");
+};
+hideLoader();
+</script></body></html>

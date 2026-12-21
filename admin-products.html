@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Products Admin</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html" class="active">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>📦 Product Manager</h1>
+  <button class="btn btn-primary" onclick="openForm()" style="margin:16px 0">+ Tambah Produk</button>
+  <div class="glass card" id="formCard" style="display:none">
+    <h3 id="formTitle">Tambah Produk</h3>
+    <input type="hidden" id="pid">
+    <div class="grid g-2" style="margin-top:12px">
+      <div><label>Nama</label><input id="pname"></div>
+      <div><label>Kategori</label>
+        <select id="pcat">
+          <option>script_telegram</option><option>script_whatsapp</option><option>script_website</option>
+          <option>script_vps</option><option>pterodactyl_panel</option><option>vps_digitalocean</option>
+          <option>vps_linode</option><option>source_code</option><option>tools_developer</option>
+        </select></div>
+      <div><label>Harga</label><input id="pprice" type="number"></div>
+      <div><label>Stok</label><input id="pstock" type="number"></div>
+      <div><label>Status</label><select id="pstatus"><option>active</option><option>inactive</option></select></div>
+      <div><label>Auto Delivery</label><select id="pauto"><option value="true">Ya</option><option value="false">Tidak</option></select></div>
+      <div style="grid-column:1/-1"><label>Deskripsi</label><textarea id="pdesc" rows="2"></textarea></div>
+      <div style="grid-column:1/-1"><label>Gambar URL</label><input id="pimg" placeholder="https://..."></div>
+      <div style="grid-column:1/-1"><label>ZIP URL</label><input id="pzip" placeholder="https://..."></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="saveProduct()">Simpan</button>
+      <button class="btn" onclick="formCard.style.display='none'">Batal</button>
+    </div>
+  </div>
+  <div class="glass card" style="margin-top:16px">
+    <table><thead><tr><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody id="tbody"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+async function load() {
+  const r = await supa("/rest/v1/products?select=*&order=created_at.desc");
+  tbody.innerHTML = r.map(p => `<tr>
+    <td>${p.name}</td><td>${p.category}</td><td>Rp ${Number(p.price).toLocaleString("id-ID")}</td>
+    <td>${p.stock}</td><td><span class="badge ${p.status === "active" ? "badge-ok" : "badge-err"}">${p.status}</span></td>
+    <td><button class="btn btn-sm" onclick='editP(${JSON.stringify(p)})'>Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="delP('${p.id}')">Hapus</button></td></tr>`).join("");
+}
+window.openForm = () => { formCard.style.display = "block"; formTitle.textContent = "Tambah Produk"; pid.value = ""; };
+window.editP = (p) => {
+  formCard.style.display = "block"; formTitle.textContent = "Edit Produk";
+  pid.value = p.id; pname.value = p.name; pcat.value = p.category; pprice.value = p.price;
+  pstock.value = p.stock; pstatus.value = p.status; pauto.value = String(p.auto_delivery);
+  pdesc.value = p.description || ""; pimg.value = p.image_url || ""; pzip.value = p.zip_url || "";
+};
+window.saveProduct = async () => {
+  const body = {
+    name: pname.value, category: pcat.value, price: +pprice.value, stock: +pstock.value,
+    status: pstatus.value, auto_delivery: pauto.value === "true", description: pdesc.value,
+    image_url: pimg.value, zip_url: pzip.value,
+  };
+  try {
+    if (pid.value) await supa(`/rest/v1/products?id=eq.${pid.value}`, { method: "PATCH", body });
+    else await supa("/rest/v1/products", { method: "POST", body });
+    toast("Tersimpan", "ok"); formCard.style.display = "none"; load();
+  } catch (e) { toast(e.message, "err"); }
+};
+window.delP = async (id) => {
+  if (!confirm("Hapus?")) return;
+  await supa(`/rest/v1/products?id=eq.${id}`, { method: "DELETE" });
+  toast("Dihapus", "ok"); load();
+};
+load(); hideLoader();
+</script></body></html>

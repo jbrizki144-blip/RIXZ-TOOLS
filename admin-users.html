@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Users</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html" class="active">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>👥 User Management</h1>
+  <input id="q" placeholder="Cari email/username..." oninput="render()" style="margin:16px 0;max-width:400px">
+  <div class="glass card">
+    <table><thead><tr><th>Username</th><th>Email</th><th>Saldo</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody id="tbody"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa, edge } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+let users = [];
+async function load() { users = await supa("/rest/v1/profiles?select=*&order=created_at.desc"); render(); }
+window.render = () => {
+  const kw = (q.value || "").toLowerCase();
+  const f = users.filter(u => (u.email || "").toLowerCase().includes(kw) || (u.username || "").toLowerCase().includes(kw));
+  tbody.innerHTML = f.map(u => `<tr>
+    <td>${u.username || "-"}</td><td>${u.email}</td>
+    <td>Rp ${Number(u.saldo || 0).toLocaleString("id-ID")}</td>
+    <td><span class="badge ${u.banned ? "badge-err" : "badge-ok"}">${u.banned ? "Banned" : "Active"}</span></td>
+    <td>
+      <button class="btn btn-sm" onclick="addSaldo('${u.id}')">+Saldo</button>
+      <button class="btn btn-sm" onclick="lessSaldo('${u.id}')">-Saldo</button>
+      <button class="btn btn-sm" onclick="ban('${u.id}',${!u.banned})">${u.banned ? "Unban" : "Ban"}</button>
+    </td></tr>`).join("");
+};
+window.addSaldo = async (id) => { const n = +prompt("Tambah saldo (Rp):"); if (!n) return; await edge("admin-manager", { body: { action: "add_saldo", user_id: id, amount: n } }); toast("OK", "ok"); load(); };
+window.lessSaldo = async (id) => { const n = +prompt("Kurangi saldo (Rp):"); if (!n) return; await edge("admin-manager", { body: { action: "less_saldo", user_id: id, amount: n } }); toast("OK", "ok"); load(); };
+window.ban = async (id, val) => { await edge("admin-manager", { body: { action: "ban_user", user_id: id, banned: val } }); toast("OK", "ok"); load(); };
+load(); hideLoader();
+</script></body></html>

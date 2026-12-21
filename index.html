@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rixz Shop — Digital Product Marketplace</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="main fade" style="margin-left:0;max-width:1200px;margin:0 auto;padding:60px 30px">
+  <div style="text-align:center;margin-bottom:60px">
+    <div class="brand" style="font-size:42px">RIXZ SHOP</div>
+    <p style="color:var(--txt-dim);margin-top:8px">Digital Product Marketplace — by Rixz Dev</p>
+    <div style="margin-top:24px;display:flex;gap:12px;justify-content:center">
+      <a href="login.html" class="btn btn-primary">Login</a>
+      <a href="register.html" class="btn">Register</a>
+      <a href="marketplace.html" class="btn">Marketplace</a>
+    </div>
+  </div>
+  <div class="grid g-3">
+    <div class="glass glass-hover card"><h3>🚀 Script Premium</h3><p style="color:var(--txt-dim);margin-top:8px">Telegram, WhatsApp, Website, VPS</p></div>
+    <div class="glass glass-hover card"><h3>☁️ VPS Instance</h3><p style="color:var(--txt-dim);margin-top:8px">DigitalOcean & Linode otomatis</p></div>
+    <div class="glass glass-hover card"><h3>🎮 Pterodactyl Panel</h3><p style="color:var(--txt-dim);margin-top:8px">Multi panel, multi node</p></div>
+  </div>
+</div>
+<script type="module">
+  import { hideLoader } from "./ui.js";
+  window.addEventListener("load", () => setTimeout(hideLoader, 600));
+</script>
+</body></html>

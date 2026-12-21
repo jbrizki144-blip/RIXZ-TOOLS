@@ -1,0 +1,74 @@
+<!doctype html><html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Downloads — Rixz Shop</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar">
+  <div class="brand">RIXZ SHOP</div>
+  <a href="dashboard.html">🏠 Dashboard</a>
+  <a href="marketplace.html">🛒 Marketplace</a>
+  <a href="deposit.html">💰 Deposit</a>
+  <a href="transactions.html">📊 Transaksi</a>
+  <a href="downloads.html" class="active">⬇️ Downloads</a>
+  <a href="admin-index.html" id="adminLink" style="display:none">⚙️ Admin Panel</a>
+  <a href="#" onclick="doLogout()" style="margin-top:auto">🚪 Logout</a>
+</div>
+<div class="main">
+  <h1 style="font-size:26px;font-weight:700">⬇️ Downloads</h1>
+  <p style="color:var(--txt-dim);margin-bottom:22px">Produk digital yang sudah Anda beli</p>
+  <div class="grid g-2" id="grid"></div>
+  <div id="empty" class="glass card" style="display:none;text-align:center;padding:60px;margin-top:22px">
+    <div style="font-size:52px">📭</div>
+    <p style="color:var(--txt-dim);margin-top:12px">Belum ada produk yang dibeli.</p>
+    <a href="marketplace.html" class="btn btn-primary" style="margin-top:16px;display:inline-block;text-decoration:none">🛒 Ke Marketplace</a>
+  </div>
+</div>
+<script type="module">
+import { requireAuth, me, signOut } from "./auth.js";
+import { supa, edge } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+if (!requireAuth()) throw 0;
+const m = await me();
+if (!m) { location.href = "login.html"; throw 0; }
+if (m.roles.some(r => ["owner","admin","moderator"].includes(r))) document.getElementById("adminLink").style.display = "block";
+const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+const grid = document.getElementById("grid"), empty = document.getElementById("empty");
+const orders = await supa(`/rest/v1/orders?user_id=eq.${m.user.id}&status=eq.paid&select=id,created_at,total,qty,product_id,meta,products:product_id(id,name,image_url,description,category,zip_url,auto_delivery)&order=created_at.desc`) || [];
+if (!orders.length) empty.style.display = "block";
+else grid.innerHTML = orders.map(o => {
+  const p = o.products || {};
+  return `
+    <div class="glass glass-hover card">
+      <div style="height:140px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#0a0f24,#1a1150);display:flex;align-items:center;justify-content:center;margin-bottom:14px">
+        ${p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover">` : `<span style="font-size:42px">📦</span>`}
+      </div>
+      <h3 style="font-size:16px">${p.name || "Produk"}</h3>
+      <span class="badge badge-ok" style="font-size:10px;margin-top:6px">${(p.category || "").replace(/_/g, " ")}</span>
+      <p style="color:var(--txt-dim);font-size:12px;margin-top:10px;min-height:36px">${(p.description || "").slice(0, 80)}${p.description?.length > 80 ? "..." : ""}</p>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--txt-dim);margin-top:12px">
+        <span>📅 ${new Date(o.created_at).toLocaleDateString("id-ID")}</span>
+        <span>💵 ${rupiah(o.total)}</span>
+      </div>
+      <div style="font-size:11px;color:var(--txt-dim);margin-top:6px;font-family:monospace">Order: #${o.id.slice(0, 8)}</div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="download('${o.id}','${(p.name || "file").replace(/[^a-zA-Z0-9]/g, "_")}')">⬇️ Download</button>
+      ${p.zip_url ? `<a href="${p.zip_url}" target="_blank" class="btn btn-sm" style="display:block;text-align:center;margin-top:8px;text-decoration:none;font-size:12px">🔗 Mirror Download</a>` : ""}
+    </div>`;
+}).join("");
+window.download = async (orderId, fileName) => {
+  try {
+    toast("Menyiapkan link download...", "info");
+    const res = await edge("download-manager", { body: { order_id: orderId } });
+    if (!res.url) return toast("Link download tidak tersedia", "err");
+    const a = document.createElement("a");
+    a.href = res.url; a.download = fileName + ".zip"; a.target = "_blank";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Download dimulai ✅", "ok");
+  } catch (e) { toast(e.message, "err"); }
+};
+hideLoader();
+window.doLogout = signOut;
+</script>
+</body></html>

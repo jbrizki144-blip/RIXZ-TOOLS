@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment Settings — Dipay</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html" class="active">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>💳 Payment Settings — Dipay</h1>
+  <div class="glass card" style="margin-top:16px">
+    <label>Dipay API Key</label><input id="apiKey" type="password" placeholder="dipay_...">
+    <label>Callback URL</label><input id="cbUrl" placeholder="https://YOUR-PROJECT.supabase.co/functions/v1/dipay-webhook">
+    <label>Sandbox Mode</label><select id="sandbox"><option value="false">Live</option><option value="true">Sandbox</option></select>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-primary" onclick="save()">Simpan</button>
+      <button class="btn" onclick="test()">Test Koneksi</button>
+    </div>
+  </div>
+  <div class="grid g-3" style="margin-top:16px">
+    <div class="glass card"><div class="stat-label">Saldo Merchant</div><div class="stat-value" id="mBal">-</div></div>
+    <div class="glass card"><div class="stat-label">Total Uang Masuk</div><div class="stat-value" id="tIn">-</div></div>
+    <div class="glass card"><div class="stat-label">Pending</div><div class="stat-value" id="pend">-</div></div>
+  </div>
+  <div class="glass card" style="margin-top:16px">
+    <h3>📑 Transaksi</h3>
+    <table><thead><tr><th>Invoice</th><th>User</th><th>Amount</th><th>Status</th><th>Waktu</th></tr></thead>
+    <tbody id="tbody"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { edge, supa } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+const cfg = await supa("/rest/v1/payment_settings?select=dipay_callback_url,dipay_sandbox&limit=1");
+if (cfg?.[0]) { cbUrl.value = cfg[0].dipay_callback_url || ""; sandbox.value = String(cfg[0].dipay_sandbox || false); }
+window.save = async () => {
+  await edge("dipay-create", { body: { action: "save_settings", api_key: apiKey.value || undefined, callback_url: cbUrl.value, sandbox: sandbox.value === "true" } });
+  toast("Tersimpan", "ok"); apiKey.value = "";
+};
+window.test = async () => {
+  try { const r = await edge("dipay-create", { body: { action: "profile" } }); mBal.textContent = "Rp " + Number(r?.balance || 0).toLocaleString("id-ID"); toast("Koneksi OK", "ok"); }
+  catch (e) { toast(e.message, "err"); }
+};
+const pays = await supa("/rest/v1/payments?select=*&order=created_at.desc&limit=50");
+tIn.textContent = "Rp " + pays.filter(p => p.status === "paid").reduce((a, b) => a + Number(b.amount), 0).toLocaleString("id-ID");
+pend.textContent = pays.filter(p => p.status === "pending").length;
+tbody.innerHTML = pays.map(p => `<tr><td>${p.invoice_id}</td><td>${(p.user_id || "").slice(0, 8)}</td>
+  <td>Rp ${Number(p.amount).toLocaleString("id-ID")}</td>
+  <td><span class="badge ${p.status === "paid" ? "badge-ok" : p.status === "pending" ? "badge-warn" : "badge-err"}">${p.status}</span></td>
+  <td>${new Date(p.created_at).toLocaleString("id-ID")}</td></tr>`).join("");
+hideLoader();
+</script></body></html>

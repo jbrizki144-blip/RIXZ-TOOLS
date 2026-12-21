@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logs</title><link rel="stylesheet" href="./style.css"></head><body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar"><div class="brand">RIXZ ADMIN</div>
+  <a href="admin-index.html">📊 Dashboard</a><a href="admin-products.html">📦 Products</a>
+  <a href="admin-panel-settings.html">🎮 Pterodactyl</a><a href="admin-vps-settings.html">☁️ VPS</a>
+  <a href="admin-payment-settings.html">💳 Payment</a><a href="admin-users.html">👥 Users</a>
+  <a href="admin-admins.html">🔐 Roles</a><a href="admin-settings.html">⚙️ Settings</a><a href="admin-logs.html" class="active">📜 Logs</a>
+</div>
+<div class="main">
+  <h1>📜 Activity Logs</h1>
+  <div class="glass card" style="margin-top:16px">
+    <table><thead><tr><th>Waktu</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody id="tbody"></tbody></table>
+  </div>
+</div>
+<script type="module">
+import { requireAdmin } from "./auth.js";
+import { supa } from "./supabase-client.js";
+import { hideLoader } from "./ui.js";
+await requireAdmin(["owner", "admin"]);
+const r = await supa("/rest/v1/activity_logs?select=*&order=created_at.desc&limit=200");
+tbody.innerHTML = r.map(l => `<tr><td>${new Date(l.created_at).toLocaleString("id-ID")}</td>
+  <td>${(l.user_id || "").slice(0, 8)}</td><td>${l.action}</td><td>${JSON.stringify(l.detail || {}).slice(0, 120)}</td></tr>`).join("");
+hideLoader();
+</script></body></html>

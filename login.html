@@ -1,0 +1,21 @@
+<!doctype html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login — Rixz Shop</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="glass card fade" style="max-width:420px;margin:80px auto;padding:36px">
+  <div class="brand" style="text-align:center">RIXZ SHOP</div>
+  <h2 style="text-align:center;margin-bottom:22px;font-weight:600">Login</h2>
+  <label>Email</label><input id="email" type="email" placeholder="you@email.com">
+  <label>Password</label><input id="pw" type="password" placeholder="••••••••">
+  <button class="btn btn-primary" style="width:100%;margin-top:22px" onclick="doLogin()">Masuk</button>
+  <p style="text-align:center;margin-top:18px;color:var(--txt-dim);font-size:13px">Belum punya akun? <a href="register.html" style="color:var(--neon-cyan)">Daftar</a></p>
+</div>
+<script type="module">
+import { signIn } from "./auth.js";
+import { toast } from "./ui.js";
+window.doLogin = async () => {
+  try { await signIn(email.value, pw.value); location.href = "dashboard.html"; }
+  catch (e) { toast(e.message, "err"); }
+};
+</script>
+</body></html>

@@ -1,0 +1,98 @@
+<!doctype html><html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transaksi — Rixz Shop</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar">
+  <div class="brand">RIXZ SHOP</div>
+  <a href="dashboard.html">🏠 Dashboard</a>
+  <a href="marketplace.html">🛒 Marketplace</a>
+  <a href="deposit.html">💰 Deposit</a>
+  <a href="transactions.html" class="active">📊 Transaksi</a>
+  <a href="downloads.html">⬇️ Downloads</a>
+  <a href="admin-index.html" id="adminLink" style="display:none">⚙️ Admin Panel</a>
+  <a href="#" onclick="doLogout()" style="margin-top:auto">🚪 Logout</a>
+</div>
+<div class="main">
+  <h1 style="font-size:26px;font-weight:700">📊 Riwayat Transaksi</h1>
+  <p style="color:var(--txt-dim);margin-bottom:22px">Semua aktivitas keuangan Anda</p>
+  <div class="grid g-4">
+    <div class="glass glass-hover card"><div class="stat-label">Total Deposit</div><div class="stat-value" id="sDep">Rp 0</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Total Belanja</div><div class="stat-value" id="sBuy">Rp 0</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Total Order</div><div class="stat-value" id="sOrd">0</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Saldo Sekarang</div><div class="stat-value" id="sSal">Rp 0</div></div>
+  </div>
+  <div style="display:flex;gap:8px;margin:22px 0 14px">
+    <button class="btn btn-sm btn-primary" onclick="showTab('all', this)">Semua</button>
+    <button class="btn btn-sm" onclick="showTab('deposit', this)">Deposit</button>
+    <button class="btn btn-sm" onclick="showTab('purchase', this)">Pembelian</button>
+    <button class="btn btn-sm" onclick="showTab('refund', this)">Refund</button>
+  </div>
+  <div class="glass card">
+    <table>
+      <thead><tr><th>Waktu</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th>Ref</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" style="display:none;text-align:center;padding:40px;color:var(--txt-dim)">
+      <div style="font-size:44px">📭</div>
+      <p style="margin-top:8px">Belum ada transaksi.</p>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { requireAuth, me, signOut } from "./auth.js";
+import { supa } from "./supabase-client.js";
+import { hideLoader } from "./ui.js";
+if (!requireAuth()) throw 0;
+const m = await me();
+if (!m) { location.href = "login.html"; throw 0; }
+if (m.roles.some(r => ["owner","admin","moderator"].includes(r))) document.getElementById("adminLink").style.display = "block";
+const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+const badgeMap = { deposit: "badge-ok", purchase: "badge-warn", refund: "badge-ok", topup: "badge-ok", withdraw: "badge-err" };
+const labelMap = { deposit: "Deposit", purchase: "Pembelian", refund: "Refund", topup: "Top Up (Admin)", withdraw: "Withdraw" };
+let transactions = [], currentFilter = "all";
+async function loadStats() {
+  const [profile, orders] = await Promise.all([
+    supa(`/rest/v1/profiles?id=eq.${m.user.id}&select=saldo`),
+    supa(`/rest/v1/orders?user_id=eq.${m.user.id}&select=total,status`),
+  ]);
+  const saldo = Number(profile?.[0]?.saldo || 0);
+  const paidOrders = orders?.filter(o => o.status === "paid") || [];
+  const totalBuy = paidOrders.reduce((a, b) => a + Number(b.total), 0);
+  const pays = await supa(`/rest/v1/payments?user_id=eq.${m.user.id}&status=eq.paid&select=amount`);
+  const totalDep = (pays || []).reduce((a, b) => a + Number(b.amount), 0);
+  document.getElementById("sDep").textContent = rupiah(totalDep);
+  document.getElementById("sBuy").textContent = rupiah(totalBuy);
+  document.getElementById("sOrd").textContent = paidOrders.length;
+  document.getElementById("sSal").textContent = rupiah(saldo);
+}
+function render() {
+  const list = currentFilter === "all" ? transactions : transactions.filter(t => t.type === currentFilter);
+  const empty = document.getElementById("empty"), tbody = document.getElementById("tbody");
+  if (!list.length) { tbody.innerHTML = ""; empty.style.display = "block"; return; }
+  empty.style.display = "none";
+  tbody.innerHTML = list.map(t => `
+    <tr>
+      <td style="font-size:12px">${new Date(t.created_at).toLocaleString("id-ID")}</td>
+      <td><span class="badge ${badgeMap[t.type] || "badge-ok"}">${labelMap[t.type] || t.type}</span></td>
+      <td style="font-size:12px">${t.note || "-"}</td>
+      <td style="font-weight:600;color:${t.type === "withdraw" ? "#f87171" : "#4ade80"}">${t.type === "withdraw" ? "-" : "+"} ${rupiah(t.amount)}</td>
+      <td style="font-family:monospace;font-size:11px;color:var(--txt-dim)">${(t.ref || "").slice(0, 16) || "-"}</td>
+    </tr>`).join("");
+}
+window.showTab = (tab, btn) => {
+  currentFilter = tab;
+  document.querySelectorAll("button.btn-sm").forEach(b => b.classList.remove("btn-primary"));
+  btn.classList.add("btn-primary");
+  render();
+};
+transactions = await supa(`/rest/v1/transactions?user_id=eq.${m.user.id}&order=created_at.desc&limit=100`) || [];
+await loadStats();
+render();
+hideLoader();
+window.doLogout = signOut;
+</script>
+</body></html>

@@ -1,0 +1,123 @@
+<!doctype html><html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketplace — Rixz Shop</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar">
+  <div class="brand">RIXZ SHOP</div>
+  <a href="dashboard.html">🏠 Dashboard</a>
+  <a href="marketplace.html" class="active">🛒 Marketplace</a>
+  <a href="deposit.html">💰 Deposit</a>
+  <a href="transactions.html">📊 Transaksi</a>
+  <a href="downloads.html">⬇️ Downloads</a>
+  <a href="admin-index.html" id="adminLink" style="display:none">⚙️ Admin Panel</a>
+  <a href="#" onclick="doLogout()" style="margin-top:auto">🚪 Logout</a>
+</div>
+<div class="main">
+  <h1 style="font-size:26px;font-weight:700">🛒 Marketplace</h1>
+  <p style="color:var(--txt-dim);margin-bottom:18px">Pilih produk digital premium Anda</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px">
+    <button class="btn btn-sm btn-primary" onclick="filterCat('')">Semua</button>
+    <button class="btn btn-sm" onclick="filterCat('script_telegram')">Telegram</button>
+    <button class="btn btn-sm" onclick="filterCat('script_whatsapp')">WhatsApp</button>
+    <button class="btn btn-sm" onclick="filterCat('script_website')">Website</button>
+    <button class="btn btn-sm" onclick="filterCat('script_vps')">VPS Script</button>
+    <button class="btn btn-sm" onclick="filterCat('pterodactyl_panel')">Pterodactyl</button>
+    <button class="btn btn-sm" onclick="filterCat('vps_digitalocean')">DO VPS</button>
+    <button class="btn btn-sm" onclick="filterCat('vps_linode')">Linode VPS</button>
+    <button class="btn btn-sm" onclick="filterCat('source_code')">Source Code</button>
+    <button class="btn btn-sm" onclick="filterCat('tools_developer')">Tools</button>
+  </div>
+  <div class="grid g-3" id="grid"></div>
+  <div id="empty" class="glass card" style="display:none;text-align:center;padding:50px">
+    <div style="font-size:52px">📦</div>
+    <p style="color:var(--txt-dim);margin-top:12px">Belum ada produk di kategori ini.</p>
+  </div>
+</div>
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999;align-items:center;justify-content:center;padding:20px">
+  <div class="glass card fade" style="max-width:480px;width:100%">
+    <h3 id="mTitle">Checkout</h3>
+    <p id="mDesc" style="color:var(--txt-dim);font-size:13px;margin-top:8px"></p>
+    <div style="display:flex;gap:14px;margin-top:18px;align-items:center">
+      <div style="flex:1"><label>Jumlah</label><input id="mQty" type="number" min="1" value="1" oninput="updateTotal()"></div>
+      <div style="flex:1"><label>Harga</label><div id="mPrice" class="stat-value" style="font-size:20px">Rp 0</div></div>
+    </div>
+    <label style="margin-top:14px">Saldo Anda</label>
+    <div id="mSaldo" style="font-size:16px;font-weight:600;color:var(--neon-cyan)">Rp 0</div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-primary" style="flex:1" onclick="confirmBuy()">Beli Sekarang</button>
+      <button class="btn" onclick="closeModal()">Batal</button>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { requireAuth, me, signOut } from "./auth.js";
+import { supa, edge } from "./supabase-client.js";
+import { hideLoader, toast } from "./ui.js";
+if (!requireAuth()) throw 0;
+const m = await me();
+if (!m) { location.href = "login.html"; throw 0; }
+if (m.roles.some(r => ["owner","admin","moderator"].includes(r))) document.getElementById("adminLink").style.display = "block";
+let products = [], userSaldo = Number(m.profile?.saldo || 0), selected = null;
+const grid = document.getElementById("grid"), empty = document.getElementById("empty");
+const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+function render(cat = "") {
+  const list = cat ? products.filter(p => p.category === cat) : products;
+  if (!list.length) { grid.innerHTML = ""; empty.style.display = "block"; return; }
+  empty.style.display = "none";
+  grid.innerHTML = list.map(p => `
+    <div class="glass glass-hover card" style="display:flex;flex-direction:column;gap:8px">
+      <div style="height:140px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#0a0f24,#1a1150);display:flex;align-items:center;justify-content:center">
+        ${p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover">` : `<span style="font-size:42px">📦</span>`}
+      </div>
+      <h3 style="font-size:16px">${p.name}</h3>
+      <span class="badge badge-ok" style="align-self:flex-start;font-size:10px">${p.category.replace(/_/g, " ")}</span>
+      <p style="color:var(--txt-dim);font-size:12px;min-height:34px">${(p.description || "").slice(0, 70)}${p.description?.length > 70 ? "..." : ""}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+        <div class="stat-value" style="font-size:18px">${rupiah(p.price)}</div>
+        <span style="font-size:12px;color:var(--txt-dim)">Stok: ${p.stock}</span>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" ${p.stock < 1 ? "disabled style='opacity:.5'" : ""} onclick='openBuy(${JSON.stringify(p)})'>
+        ${p.stock < 1 ? "Stok Habis" : "🛒 Beli"}
+      </button>
+    </div>`).join("");
+}
+window.filterCat = (cat) => render(cat);
+window.openBuy = (p) => {
+  selected = p;
+  document.getElementById("mTitle").textContent = "Checkout: " + p.name;
+  document.getElementById("mDesc").textContent = p.description || "";
+  document.getElementById("mQty").value = 1;
+  document.getElementById("mQty").max = p.stock;
+  document.getElementById("mSaldo").textContent = rupiah(userSaldo);
+  updateTotal();
+  document.getElementById("modal").style.display = "flex";
+};
+window.closeModal = () => { document.getElementById("modal").style.display = "none"; selected = null; };
+window.updateTotal = () => {
+  if (!selected) return;
+  const qty = Math.max(1, Math.min(Number(document.getElementById("mQty").value || 1), selected.stock));
+  document.getElementById("mPrice").textContent = rupiah(Number(selected.price) * qty);
+};
+window.confirmBuy = async () => {
+  if (!selected) return;
+  const qty = Math.max(1, Number(document.getElementById("mQty").value));
+  const total = Number(selected.price) * qty;
+  if (total > userSaldo) return toast("Saldo tidak cukup! Silakan deposit dulu.", "err");
+  try {
+    await edge("order-manager", { body: { product_id: selected.id, qty } });
+    toast("Pembelian berhasil! 🎉", "ok");
+    closeModal();
+    setTimeout(() => location.href = "downloads.html", 1200);
+  } catch (e) { toast(e.message, "err"); }
+};
+const prod = await supa("/rest/v1/products?status=eq.active&select=*&order=created_at.desc");
+products = prod || [];
+render();
+hideLoader();
+window.doLogout = signOut;
+</script>
+</body></html>

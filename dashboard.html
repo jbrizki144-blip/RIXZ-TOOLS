@@ -1,0 +1,43 @@
+<!doctype html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Rixz Shop</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div class="sidebar">
+  <div class="brand">RIXZ SHOP</div>
+  <a href="dashboard.html" class="active">🏠 Dashboard</a>
+  <a href="marketplace.html">🛒 Marketplace</a>
+  <a href="deposit.html">💰 Deposit</a>
+  <a href="transactions.html">📊 Transaksi</a>
+  <a href="downloads.html">⬇️ Downloads</a>
+  <a href="admin-index.html" id="adminLink" style="display:none">⚙️ Admin Panel</a>
+  <a href="#" onclick="doLogout()" style="margin-top:auto">🚪 Logout</a>
+</div>
+<div class="main">
+  <h1 style="font-size:26px;font-weight:700">Selamat Datang 👋</h1>
+  <p id="whoami" style="color:var(--txt-dim);margin-bottom:24px">Loading...</p>
+  <div class="grid g-4">
+    <div class="glass glass-hover card"><div class="stat-label">Saldo</div><div class="stat-value" id="saldo">Rp 0</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Total Order</div><div class="stat-value" id="orders">0</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Role</div><div class="stat-value" id="role" style="font-size:18px">user</div></div>
+    <div class="glass glass-hover card"><div class="stat-label">Status</div><div class="stat-value" id="status" style="font-size:18px">Active</div></div>
+  </div>
+</div>
+<script type="module">
+import { requireAuth, me, signOut } from "./auth.js";
+import { supa } from "./supabase-client.js";
+import { hideLoader } from "./ui.js";
+if (!requireAuth()) throw 0;
+const m = await me();
+if (!m) { location.href = "login.html"; throw 0; }
+whoami.textContent = `${m.profile?.username || m.user.email} — ${m.user.email}`;
+role.textContent = m.roles.join(", ") || "user";
+saldo.textContent = "Rp " + Number(m.profile?.saldo || 0).toLocaleString("id-ID");
+status.textContent = m.profile?.banned ? "Banned" : "Active";
+if (m.roles.some(r => ["owner","admin","moderator"].includes(r))) adminLink.style.display = "block";
+const ord = await supa(`/rest/v1/orders?user_id=eq.${m.user.id}&select=id`);
+orders.textContent = ord?.length || 0;
+hideLoader();
+window.doLogout = signOut;
+</script>
+</body></html>
